@@ -50,6 +50,8 @@ export interface TeamMember {
   role: ParticipantRole;
   roleLabel: string;
   avatarColor: string;
+  matrixUserId?: string;
+  avatarUrl?: string;
   systemPrompt?: string;
   capabilities?: string[];
   modelProvider?: AgentModelProvider;

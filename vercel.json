@@ -64,6 +64,12 @@
       "destination": "https://marketplace.visualstudio.com/items?itemName=pomdtr.excalidraw-editor"
     }
   ],
+  "rewrites": [
+    {
+      "source": "/auth/matrix/callback",
+      "destination": "/index.html"
+    }
+  ],
   "outputDirectory": "synapdraw-app/build",
   "installCommand": "yarn install"
 }

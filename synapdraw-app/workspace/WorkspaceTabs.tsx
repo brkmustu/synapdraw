@@ -27,6 +27,7 @@ import {
 } from "@excalidraw/excalidraw/components/icons";
 import { languages, useI18n } from "@excalidraw/excalidraw/i18n";
 import { useAppLangCode } from "../app-language/language-state";
+import { MatrixAuthButton } from "../auth/MatrixAuthButton";
 import {
   getProjects,
   getActiveProject,
@@ -596,6 +597,8 @@ export const WorkspaceTabs: React.FC<WorkspaceTabsProps> = ({
               {editorTheme === "dark" ? SunIcon : MoonIcon}
             </button>
           )}
+
+          <MatrixAuthButton />
         </div>
       </header>
 

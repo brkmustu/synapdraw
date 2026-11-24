@@ -1,7 +1,4 @@
-import {
-  eyeIcon,
-  brainIcon,
-} from "@excalidraw/excalidraw/components/icons";
+import { eyeIcon, brainIcon } from "@excalidraw/excalidraw/components/icons";
 import { useI18n } from "@excalidraw/excalidraw/i18n";
 import { MainMenu } from "@excalidraw/excalidraw/index";
 import React from "react";
@@ -11,12 +8,15 @@ import { isDevEnv } from "@excalidraw/common";
 import type { Theme } from "@excalidraw/element/types";
 
 import { LanguageList } from "../app-language/LanguageList";
+import { MatrixLogoIcon } from "../auth/MatrixAuthButton";
 
 import { saveDebugState } from "./DebugCanvas";
 
 export const AppMainMenu: React.FC<{
   onCollabDialogOpen: () => any;
   onAIIntegrationsOpen?: () => void;
+  onMatrixAuthOpen?: () => void;
+  matrixUserLabel?: string | null;
   isCollaborating: boolean;
   isCollabEnabled: boolean;
   theme: Theme | "system";
@@ -45,6 +45,18 @@ export const AppMainMenu: React.FC<{
       >
         {t("sdlc.common.aiStudio")}
       </MainMenu.Item>
+      {props.onMatrixAuthOpen && (
+        <MainMenu.Item
+          icon={<MatrixLogoIcon />}
+          onSelect={() => props.onMatrixAuthOpen?.()}
+        >
+          {props.matrixUserLabel
+            ? t("sdlc.matrixAuth.mainMenuSignedIn", {
+                name: props.matrixUserLabel,
+              })
+            : t("sdlc.matrixAuth.mainMenuLabel")}
+        </MainMenu.Item>
+      )}
       {isDevEnv() && (
         <MainMenu.Item
           icon={eyeIcon}

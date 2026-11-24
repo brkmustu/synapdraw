@@ -804,6 +804,59 @@ export function updateTeamMember(
   return all[idx];
 }
 
+export function syncMatrixTeamMember(
+  input: {
+    matrixUserId: string;
+    name: string;
+    role: ParticipantRole;
+    roleLabel: string;
+    avatarColor: string;
+    avatarUrl?: string;
+  },
+  projectId?: string,
+): TeamMember {
+  const pid = projectId || getActiveProjectId();
+  ensureProjectTeam(pid);
+  const all = [...getAllTeamRaw()];
+  const existingIdx = all.findIndex(
+    (m) => m.projectId === pid && m.matrixUserId === input.matrixUserId,
+  );
+
+  if (existingIdx !== -1) {
+    const updated: TeamMember = {
+      ...all[existingIdx],
+      name: input.name,
+      role: input.role,
+      roleLabel: input.roleLabel,
+      avatarColor: input.avatarColor,
+      avatarUrl: input.avatarUrl,
+    };
+    all[existingIdx] = updated;
+    writeCachedJson(STORAGE_KEY_TEAM, all);
+    notify();
+    return updated;
+  }
+
+  const safeSlug = input.matrixUserId
+    .replace(/[^a-z0-9]/gi, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 32);
+  const newMember: TeamMember = {
+    id: `member_matrix_${safeSlug || Date.now()}`,
+    projectId: pid,
+    name: input.name,
+    kind: "human",
+    role: input.role,
+    roleLabel: input.roleLabel,
+    avatarColor: input.avatarColor,
+    matrixUserId: input.matrixUserId,
+    avatarUrl: input.avatarUrl,
+  };
+  writeCachedJson(STORAGE_KEY_TEAM, [...all, newMember]);
+  notify();
+  return newMember;
+}
+
 export function cloneTeamMembersToProject(
   sourceProjectId: string,
   targetProjectId?: string,

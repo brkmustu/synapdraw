@@ -163,6 +163,16 @@ import {
   TeamRosterModal,
 } from "./sdlc/ContextAndTeamDrawers";
 import { AppSidebar } from "./components/AppSidebar";
+import { MatrixLogoIcon } from "./auth/MatrixAuthButton";
+import { MatrixAuthModal } from "./auth/MatrixAuthModal";
+import { MatrixProfileModal } from "./auth/MatrixProfileModal";
+import {
+  initializeMatrixAuth,
+  isMatrixAuthRequired,
+  matrixAuthStateAtom,
+  openMatrixAuthModal,
+  openMatrixProfileModal,
+} from "./auth/matrixAuthStore";
 
 import type { CollabAPI } from "./collab/Collab";
 
@@ -389,12 +399,29 @@ const initializeScene = async (opts: {
 
 const ExcalidrawWrapper = () => {
   const excalidrawAPI = useExcalidrawAPI();
+  const appWrapperRef = useRef<HTMLDivElement | null>(null);
+  const matrixInitRef = useRef(false);
 
   const [errorMessage, setErrorMessage] = useState("");
   const [isAIIntegrationsOpen, setIsAIIntegrationsOpen] = useState(false);
   const [isContextDrawerOpen, setIsContextDrawerOpen] = useState(false);
   const [isTeamModalOpen, setIsTeamModalOpen] = useState(false);
   const isCollabDisabled = isRunningInIframe();
+  const matrixAuth = useAtomValue(matrixAuthStateAtom);
+  const isMatrixGateActive =
+    isMatrixAuthRequired() && (!matrixAuth.session || !matrixAuth.account);
+
+  useEffect(() => {
+    if (matrixInitRef.current) {
+      return;
+    }
+    const ownerWin = appWrapperRef.current?.ownerDocument?.defaultView;
+    if (!ownerWin) {
+      return;
+    }
+    matrixInitRef.current = true;
+    initializeMatrixAuth(ownerWin);
+  }, []);
 
   const [activeWs, setActiveWs] = useState<WorkspaceDocument>(() =>
     getActiveWorkspace(),
@@ -524,6 +551,11 @@ const ExcalidrawWrapper = () => {
 
   const [, setShareDialogState] = useAtom(shareDialogStateAtom);
   const [collabAPI] = useAtom(collabAPIAtom);
+  useEffect(() => {
+    if (collabAPI && matrixAuth.account?.displayName) {
+      collabAPI.setUsername(matrixAuth.account.displayName);
+    }
+  }, [collabAPI, matrixAuth.account?.displayName]);
   const [isCollaborating] = useAtomWithInitialValue(isCollaboratingAtom, () => {
     return isCollaborationLink(window.location.href);
   });
@@ -1076,6 +1108,7 @@ const ExcalidrawWrapper = () => {
 
   return (
     <div
+      ref={appWrapperRef}
       style={{ height: "100%", display: "flex", flexDirection: "column" }}
       className={clsx("excalidraw-app", "excalidraw", {
         "is-collaborating": isCollaborating,
@@ -1199,6 +1232,14 @@ const ExcalidrawWrapper = () => {
         <AppMainMenu
           onCollabDialogOpen={onCollabDialogOpen}
           onAIIntegrationsOpen={() => setIsAIIntegrationsOpen(true)}
+          onMatrixAuthOpen={() => {
+            if (matrixAuth.session && matrixAuth.account) {
+              openMatrixProfileModal();
+            } else {
+              openMatrixAuthModal("login");
+            }
+          }}
+          matrixUserLabel={matrixAuth.account?.displayName || null}
           isCollaborating={isCollaborating}
           isCollabEnabled={isCollabAvailable}
           theme={appTheme}
@@ -1336,6 +1377,23 @@ const ExcalidrawWrapper = () => {
               },
             },
             {
+              label: matrixAuth.account
+                ? t("sdlc.matrixAuth.mainMenuSignedIn", {
+                    name: matrixAuth.account.displayName,
+                  })
+                : t("sdlc.matrixAuth.mainMenuLabel"),
+              category: DEFAULT_CATEGORIES.app,
+              icon: <MatrixLogoIcon />,
+              keywords: ["matrix", "login", "oauth", "account", "register", "auth"],
+              perform: () => {
+                if (matrixAuth.session && matrixAuth.account) {
+                  openMatrixProfileModal();
+                } else {
+                  openMatrixAuthModal("login");
+                }
+              },
+            },
+            {
               label: t("labels.installPWA"),
               category: DEFAULT_CATEGORIES.app,
               predicate: () => !!pwaEvent,
@@ -1459,6 +1517,8 @@ const ExcalidrawWrapper = () => {
         onClose={() => setIsTeamModalOpen(false)}
         onOpenAIStudio={() => setIsAIIntegrationsOpen(true)}
       />
+      <MatrixAuthModal isGateMode={isMatrixGateActive} />
+      <MatrixProfileModal />
     </div>
   );
 };

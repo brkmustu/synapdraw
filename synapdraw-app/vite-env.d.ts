@@ -38,6 +38,13 @@ interface ImportMetaEnv {
 
   VITE_APP_GIT_SHA: string;
 
+  // Matrix OAuth 2.0 / OIDC login & registration configuration
+  VITE_APP_MATRIX_HOMESERVER?: string;
+  VITE_APP_MATRIX_CLIENT_ID?: string;
+  VITE_APP_MATRIX_CLIENT_URI?: string;
+  VITE_APP_MATRIX_REDIRECT_PATH?: string;
+  VITE_APP_REQUIRE_MATRIX_AUTH?: string;
+
   MODE: string;
 
   DEV: string;
